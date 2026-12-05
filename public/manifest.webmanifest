@@ -1,0 +1,12 @@
+{
+  "name": "Golfverse",
+  "short_name": "Golfverse",
+  "description": "Golfverse: minigolf 3D en mundos diminutos.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e9f2d8",
+  "theme_color": "#e9f2d8"
+}
