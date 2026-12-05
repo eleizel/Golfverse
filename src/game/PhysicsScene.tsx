@@ -5,12 +5,12 @@ import { Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
 import { COURSE } from './course';
 
-type Props = { color: string; resetKey: number; onStroke: () => void; onHoled: () => void; onReady: (shoot: (x: number, z: number) => void) => void; };
-function Ball({ color, resetKey, onReady, onHoled }: Pick<Props, 'color'|'resetKey'|'onReady'|'onHoled'>) {
+type Props = { color: string; resetKey: number; onStroke: () => void; onHoled: () => void; onBallRest: () => void; onReady: (shoot: (x: number, z: number) => void) => void; };
+function Ball({ color, resetKey, onReady, onHoled }: Pick<Props, 'color'|'resetKey'|'onReady'|'onHoled'|'onBallRest'>) {
   const body = useRef<RapierRigidBody>(null);
-  const holed = useRef(false);
+  const holed = useRef(false);\n  const moving = useRef(false);\n  const restFrames = useRef(0);
   useEffect(() => {
-    holed.current = false;
+    holed.current = false; moving.current = false; restFrames.current = 0;
     const b = body.current;
     if (b) { b.setBodyType(0, true); b.setTranslation({x:COURSE.start[0],y:COURSE.start[1],z:COURSE.start[2]}, true); b.setLinvel({x:0,y:0,z:0}, true); b.setAngvel({x:0,y:0,z:0}, true); }
   }, [resetKey]);
@@ -64,6 +64,6 @@ export default function PhysicsScene(props: Props) {
   <directionalLight position={[-4,9,5]} intensity={2.1} castShadow shadow-mapSize={[1024,1024]} />
   <hemisphereLight args={['#f5fff0','#8aa879',0.55]} />
   <Course />
-  <Ball color={props.color} resetKey={props.resetKey} onReady={props.onReady} onHoled={props.onHoled}/>
+  <Ball color={props.color} resetKey={props.resetKey} onReady={props.onReady} onHoled={props.onHoled} onBallRest={props.onBallRest}/>
  </Physics>;
 }
