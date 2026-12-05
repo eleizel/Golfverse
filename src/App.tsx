@@ -57,7 +57,7 @@ export default function App() {
      <Environment preset="park"/>
      <OrbitControls enablePan={false} enableZoom={false} minPolarAngle={0.65} maxPolarAngle={0.95} target={[0,0,0]}/>
     </Canvas>
-    {aim&&<div className="aim-hud"><div className="power-track"><div style={{width:`${aim.power*100}%`}}/></div><span>POTENCIA {Math.round(aim.power*100)}%</span></div>}
+    {aim&&<><div className="aim-arrow" style={{transform:`translate(-50%,-50%) rotate(${Math.atan2(aim.x,aim.z)*180/Math.PI}deg)`,opacity:Math.max(.35,aim.power)}}><span/></div><div className="aim-hud"><div className="power-track"><div style={{width:`${aim.power*100}%`}}/></div><span>POTENCIA {Math.round(aim.power*100)}%</span></div></>}
     <div className="scene-label"><span>✦</span> FLORALIA <b>01 / 18</b></div>
    </div>
    <div className="turn-card"><div className="turn-identity"><span className="player-dot large" style={{background:player.color}}/><div><small>TURNO DE</small><strong>{player.name}</strong></div></div><div className="stroke-count"><strong>{strokes}</strong><small>GOLPES</small></div><div className="total-score"><strong>{total}</strong><small>TOTAL</small></div></div>
