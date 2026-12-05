@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState, type PointerEvent } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { ContactShadows, Environment, OrbitControls } from '@react-three/drei';
 import { Flag, RotateCcw, Trophy, Users, Volume2, VolumeX } from 'lucide-react';
@@ -30,7 +30,7 @@ export default function App() {
    setBest(b=>{const n=strokes+1; const next=b===null?n:Math.min(b,n); try{localStorage.setItem(STORAGE,JSON.stringify({best:next}));}catch{} return next;});
  },[active,strokes]);
  const nextTurn=()=>{if(active<players.length-1){setActive(a=>a+1);setStrokes(0);setResetKey(k=>k+1);setPhase('playing');setNotice('Siguiente jugador. ¡A por el hoyo!');}else{setPhase('round-complete');}};
- const onPointerDown=(e:React.PointerEvent<HTMLDivElement>)=>{if(phase!=='playing')return; const el=e.currentTarget; el.setPointerCapture(e.pointerId); setAim({x:e.clientX,z:e.clientY,power:0});};
+ const onPointerDown=(e:PointerEvent<HTMLDivElement>)=>{if(phase!=='playing')return; const el=e.currentTarget; el.setPointerCapture(e.pointerId); setAim({x:e.clientX,z:e.clientY,power:0});};
  const onPointerMove=(e:React.PointerEvent<HTMLDivElement>)=>{if(!aim)return; const dx=e.clientX-aim.x,dz=e.clientY-aim.z; setAim(a=>a?{...a,power:Math.min(1,Math.hypot(dx,dz)/130)}:null);};
  const onPointerUp=(e:React.PointerEvent<HTMLDivElement>)=>{if(!aim)return; const dx=aim.x-e.clientX,dz=aim.z-e.clientY; const len=Math.hypot(dx,dz); if(len>12){const power=Math.min(1.0,len/130); const angle=Math.atan2(dx,dz); shoot(Math.sin(angle)*power*7,Math.cos(angle)*power*7); addStroke(); setNotice('¡Buen golpe!');} setAim(null);};
  const setupPlayers=(n:number)=>setPlayers(Array.from({length:n},(_,i)=>({id:i,name:players[i]?.name??`Jugador ${i+1}`,color:PLAYER_COLORS[i],score:0})));
