@@ -14,7 +14,7 @@ export default function App() {
  const [active,setActive] = useState(0);
  const [strokes,setStrokes] = useState(0);
  const [resetKey,setResetKey] = useState(0);
- const [aim,setAim] = useState<{x:number,z:number,power:number}|null>(null);
+ const [aim,setAim] = useState<{x:number,z:number,power:number}|null>(null);\n const [shotLocked,setShotLocked] = useState(false);
  const [shoot,setShoot] = useState<(x:number,z:number)=>void>(()=>()=>{});
  const [muted,setMuted] = useState(true);
  const [best,setBest] = useState<number|null>(null);
@@ -22,17 +22,17 @@ export default function App() {
  useEffect(()=>{ try { const s=localStorage.getItem(STORAGE); if(s) setBest(JSON.parse(s).best ?? null); } catch {} },[]);
  const player=players[active];
  const updatePlayer=(id:number,patch:Partial<Player>)=>setPlayers(ps=>ps.map(p=>p.id===id?{...p,...patch}:p));
- const start=()=>{setPlayers(ps=>ps.map(p=>({...p,score:0})));setActive(0);setStrokes(0);setResetKey(k=>k+1);setPhase('playing');setNotice('Arrastra desde la bola hacia atrás para apuntar.');};
+ const start=()=>{setPlayers(ps=>ps.map(p=>({...p,score:0})));setActive(0);setStrokes(0);setShotLocked(false);setResetKey(k=>k+1);setPhase('playing');setNotice('Arrastra desde la bola hacia atrás para apuntar.');};
  const addStroke=()=>setStrokes(s=>s+1);
  const finishHole=useCallback(()=>{
-   setPhase('hole-complete'); setNotice('¡Bola embocada!');
-   setPlayers(ps=>ps.map((p,i)=>i===active?{...p,score:p.score+Math.min(strokes+1,MAX_STROKES)}:p));
-   setBest(b=>{const n=strokes+1; const next=b===null?n:Math.min(b,n); try{localStorage.setItem(STORAGE,JSON.stringify({best:next}));}catch{} return next;});
+   setPhase('hole-complete'); setShotLocked(true); setNotice('¡Bola embocada!');
+   setPlayers(ps=>ps.map((p,i)=>i===active?{...p,score:p.score+Math.min(strokes,MAX_STROKES)}:p));
+   setBest(b=>{const n=strokes; const next=b===null?n:Math.min(b,n); try{localStorage.setItem(STORAGE,JSON.stringify({best:next}));}catch{} return next;});
  },[active,strokes]);
- const nextTurn=()=>{if(active<players.length-1){setActive(a=>a+1);setStrokes(0);setResetKey(k=>k+1);setPhase('playing');setNotice('Siguiente jugador. ¡A por el hoyo!');}else{setPhase('round-complete');}};
- const onPointerDown=(e:PointerEvent<HTMLDivElement>)=>{if(phase!=='playing')return; const el=e.currentTarget; el.setPointerCapture(e.pointerId); setAim({x:e.clientX,z:e.clientY,power:0});};
- const onPointerMove=(e:React.PointerEvent<HTMLDivElement>)=>{if(!aim)return; const dx=e.clientX-aim.x,dz=e.clientY-aim.z; setAim(a=>a?{...a,power:Math.min(1,Math.hypot(dx,dz)/130)}:null);};
- const onPointerUp=(e:React.PointerEvent<HTMLDivElement>)=>{if(!aim)return; const dx=aim.x-e.clientX,dz=aim.z-e.clientY; const len=Math.hypot(dx,dz); if(len>12){const power=Math.min(1.0,len/130); const angle=Math.atan2(dx,dz); shoot(Math.sin(angle)*power*7,Math.cos(angle)*power*7); addStroke(); setNotice('¡Buen golpe!');} setAim(null);};
+ const nextTurn=()=>{if(active<players.length-1){setActive(a=>a+1);setStrokes(0);setShotLocked(false);setResetKey(k=>k+1);setPhase('playing');setNotice('Siguiente jugador. ¡A por el hoyo!');}else{setPhase('round-complete');}};
+ const onPointerDown=(e:PointerEvent<HTMLDivElement>)=>{if(phase!=='playing'||shotLocked)return; const el=e.currentTarget; el.setPointerCapture(e.pointerId); setAim({x:e.clientX,z:e.clientY,power:0});};
+ const onPointerMove=(e:PointerEvent<HTMLDivElement>)=>{if(!aim)return; const dx=e.clientX-aim.x,dz=e.clientY-aim.z; setAim(a=>a?{...a,power:Math.min(1,Math.hypot(dx,dz)/130)}:null);};
+ const onPointerUp=(e:PointerEvent<HTMLDivElement>)=>{if(!aim)return; const dx=aim.x-e.clientX,dz=aim.z-e.clientY; const len=Math.hypot(dx,dz); if(len>12){const power=Math.min(1.0,len/130); const angle=Math.atan2(dx,dz); shoot(Math.sin(angle)*power*7,Math.cos(angle)*power*7); addStroke(); setShotLocked(true); setNotice('¡Buen golpe!');} setAim(null);};
  const setupPlayers=(n:number)=>setPlayers(Array.from({length:n},(_,i)=>({id:i,name:players[i]?.name??`Jugador ${i+1}`,color:PLAYER_COLORS[i],score:0})));
  const total=players.reduce((s,p)=>s+p.score,0);
  return <main className="app-shell">
@@ -52,7 +52,7 @@ export default function App() {
     <Canvas shadows camera={{position:[8,9,10],fov:36}} dpr={[1,1.7]}>
      <color attach="background" args={['#dcebd0']}/>
      <fog attach="fog" args={['#dcebd0',13,24]}/>
-     <PhysicsScene color={player.color} resetKey={resetKey} onStroke={()=>{}} onHoled={finishHole} onReady={setShoot}/>
+     <PhysicsScene color={player.color} resetKey={resetKey} onStroke={()=>{}} onHoled={finishHole} onBallRest={()=>{setShotLocked(false);if(strokes>=MAX_STROKES){setPlayers(ps=>ps.map((p,i)=>i===active?{...p,score:p.score+MAX_STROKES}:p));setPhase('hole-complete');setNotice('Límite de golpes alcanzado.');}}} onReady={setShoot}/>
      <ContactShadows position={[0,-0.005,0]} opacity={0.3} scale={12} blur={2.5}/>
      <Environment preset="park"/>
      <OrbitControls enablePan={false} enableZoom={false} minPolarAngle={0.65} maxPolarAngle={0.95} target={[0,0,0]}/>
