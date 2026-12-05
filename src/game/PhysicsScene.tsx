@@ -6,26 +6,64 @@ import * as THREE from 'three';
 import { COURSE } from './course';
 
 type Props = { color: string; resetKey: number; onStroke: () => void; onHoled: () => void; onBallRest: () => void; onReady: (shoot: (x: number, z: number) => void) => void; };
-function Ball({ color, resetKey, onReady, onHoled }: Pick<Props, 'color'|'resetKey'|'onReady'|'onHoled'|'onBallRest'>) {
+function Ball({ color, resetKey, onReady, onHoled, onBallRest }: Pick<Props, 'color'|'resetKey'|'onReady'|'onHoled'|'onBallRest'>) {
   const body = useRef<RapierRigidBody>(null);
-  const holed = useRef(false);\n  const moving = useRef(false);\n  const restFrames = useRef(0);
+  const holed = useRef(false);
+  const moving = useRef(false);
+  const restFrames = useRef(0);
   useEffect(() => {
-    holed.current = false; moving.current = false; restFrames.current = 0;
+    holed.current = false;
+    moving.current = false;
+    restFrames.current = 0;
     const b = body.current;
-    if (b) { b.setBodyType(0, true); b.setTranslation({x:COURSE.start[0],y:COURSE.start[1],z:COURSE.start[2]}, true); b.setLinvel({x:0,y:0,z:0}, true); b.setAngvel({x:0,y:0,z:0}, true); }
+    if (b) {
+      b.setBodyType(0, true);
+      b.setTranslation({x:COURSE.start[0],y:COURSE.start[1],z:COURSE.start[2]}, true);
+      b.setLinvel({x:0,y:0,z:0}, true);
+      b.setAngvel({x:0,y:0,z:0}, true);
+    }
   }, [resetKey]);
   useFrame(() => {
     const b = body.current;
     if (!b) return;
     const p = b.translation();
     const v = b.linvel();
-    if (!holed.current && Math.hypot(p.x - COURSE.cup[0], p.z - COURSE.cup[2]) < 0.31 && Math.hypot(v.x, v.z) < 2.1) {
-      holed.current = true; b.setLinvel({x:0,y:0,z:0}, true); b.setBodyType(1, true); onHoled();
+    const speed = Math.hypot(v.x, v.z);
+    if (!holed.current && Math.hypot(p.x - COURSE.cup[0], p.z - COURSE.cup[2]) < 0.31 && speed < 2.1) {
+      holed.current = true;
+      moving.current = false;
+      b.setLinvel({x:0,y:0,z:0}, true);
+      b.setBodyType(1, true);
+      onHoled();
+      return;
     }
-    if (p.y < -1.5) { b.setTranslation({x:COURSE.start[0],y:0.28,z:COURSE.start[2]}, true); b.setLinvel({x:0,y:0,z:0}, true); }
+    if (moving.current && speed < 0.12 && Math.abs(v.y) < 0.12) {
+      restFrames.current += 1;
+      if (restFrames.current > 18) {
+        moving.current = false;
+        restFrames.current = 0;
+        b.setLinvel({x:0,y:0,z:0}, true);
+        onBallRest();
+      }
+    } else if (speed >= 0.12 || Math.abs(v.y) >= 0.12) {
+      restFrames.current = 0;
+    }
+    if (p.y < -1.5) {
+      b.setTranslation({x:COURSE.start[0],y:0.28,z:COURSE.start[2]}, true);
+      b.setLinvel({x:0,y:0,z:0}, true);
+      moving.current = false;
+      onBallRest();
+    }
   });
   useEffect(() => {
-    onReady((x,z) => { const b=body.current; if (!b || holed.current) return; b.setBodyType(0, true); b.applyImpulse({x,y:0.1,z}, true); });
+    onReady((x,z) => {
+      const b=body.current;
+      if (!b || holed.current || moving.current) return;
+      moving.current = true;
+      restFrames.current = 0;
+      b.setBodyType(0, true);
+      b.applyImpulse({x,y:0.1,z}, true);
+    });
   }, [onReady]);
   return <RigidBody ref={body} colliders={false} position={COURSE.start} restitution={0.38} friction={0.8} linearDamping={0.85} angularDamping={0.9} enabledRotations={[true,false,true]}>
     <BallCollider args={[0.22]} />
