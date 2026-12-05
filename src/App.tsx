@@ -14,7 +14,8 @@ export default function App() {
  const [active,setActive] = useState(0);
  const [strokes,setStrokes] = useState(0);
  const [resetKey,setResetKey] = useState(0);
- const [aim,setAim] = useState<{x:number,z:number,power:number}|null>(null);\n const [shotLocked,setShotLocked] = useState(false);
+ const [aim,setAim] = useState<{x:number,z:number,power:number}|null>(null);
+  const [shotLocked,setShotLocked] = useState(false);
  const [shoot,setShoot] = useState<(x:number,z:number)=>void>(()=>()=>{});
  const [muted,setMuted] = useState(true);
  const [best,setBest] = useState<number|null>(null);
