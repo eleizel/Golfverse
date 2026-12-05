@@ -1,0 +1,5 @@
+{
+  "name": "Golfverse", "short_name": "Golfverse", "start_url": ".", "display": "standalone",
+  "background_color": "#e9f2d8", "theme_color": "#e9f2d8",
+  "icons": []
+}
